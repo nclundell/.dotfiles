@@ -26,7 +26,7 @@ _gc_bare() {
   fi
 
   mkdir -- "$project" || return
-  git clone --bare -- "$url" "$project/.git" || {
+  git clone --bare --single-branch -- "$url" "$project/.git" || {
     status=$?
     printf 'Bare clone failed for %s\n' "$project/.git" >&2
     rm -rf -- "$project" || printf 'Could not clean up project directory: %s\n' "$project" >&2
@@ -38,9 +38,22 @@ _gc_bare() {
     rm -rf -- "$project" || printf 'Could not clean up project directory: %s\n' "$project" >&2
     return "$status"
   }
+  git --git-dir="$project/.git" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" &&
+    git --git-dir="$project/.git" fetch origin || {
+    status=$?
+    printf 'Could not configure or fetch origin for %s\n' "$project/.git" >&2
+    rm -rf -- "$project" || printf 'Could not clean up project directory: %s\n' "$project" >&2
+    return "$status"
+  }
   git --git-dir="$project/.git" worktree add -- "$project/$branch" "$branch" || {
     status=$?
     printf 'Could not create worktree for %s in %s\n' "$branch" "$project/$branch" >&2
+    rm -rf -- "$project" || printf 'Could not clean up project directory: %s\n' "$project" >&2
+    return "$status"
+  }
+  git -C "$project/$branch" branch --set-upstream-to="origin/$branch" || {
+    status=$?
+    printf 'Could not set upstream for %s in %s\n' "$branch" "$project/$branch" >&2
     rm -rf -- "$project" || printf 'Could not clean up project directory: %s\n' "$project" >&2
     return "$status"
   }
