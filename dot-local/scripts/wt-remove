@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+
+usage() {
+  printf 'Usage: wt-remove [-D] [worktree]\n' >&2
+  exit 2
+}
+
+picker() {
+  if command -v gum >/dev/null 2>&1; then
+    fzf --height=~40% --reverse
+    # gum choose
+  elif command -v fzf >/dev/null 2>&1; then
+    fzf --height=~40% --reverse
+  else
+    printf 'Install gum or fzf to pick a worktree.\n' >&2
+    return 1
+  fi
+}
+
+parse_worktrees() {
+  if ! command -v jq >/dev/null 2>&1; then
+    printf 'Install jq to list worktrees.\n' >&2
+    return 1
+  fi
+  jq -r '.items[] | select(.worktree != null and .worktree.main != true and .worktree.current != true) | .branch | select(type == "string" and length > 0)'
+}
+
+pick_worktree() {
+  local listing choices worktree
+
+  listing=$(wt list --format=json) || return
+  choices=$(printf '%s\n' "$listing" | parse_worktrees) || return
+  [[ -n $choices ]] || return 0
+  worktree=$(printf '%s\n' "$choices" | picker) || return 0
+  [[ -n $worktree ]] || return 0
+  printf '%s\n' "$worktree"
+}
+
+parse_flags() {
+  while (( $# )); do
+    case $1 in
+      -D)
+        [[ -z $force ]] || usage
+        force=-D
+        ;;
+      -*)
+        usage
+        ;;
+      *)
+        [[ -z $has_worktree && -n $1 ]] || usage
+        worktree=$1
+        has_worktree=1
+        ;;
+    esac
+    shift
+  done
+}
+
+main() {
+  local worktree="" force="" has_worktree=""
+
+  parse_flags "$@"
+
+  if [[ -z $has_worktree ]]; then
+    worktree=$(pick_worktree) || return
+    [[ -n $worktree ]] || return 0
+  fi
+
+  if [[ -n $force ]]; then
+    wt remove -D "$worktree"
+  else
+    wt remove "$worktree"
+  fi
+}
+
+main "$@"
