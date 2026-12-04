@@ -1,12 +1,10 @@
 -- Plugin List
 require('plugins.autopairs')
-require('plugins.copilot')
 require('plugins.fidget')
-require('plugins.fzf')
 require('plugins.gitsigns')
 require('plugins.lspkind')
 require('plugins.lualine')
+require('plugins.snacks')
 require('plugins.surround')
 require('plugins.tokyonight')
-require('plugins.tree')
 require('plugins.treesitter')

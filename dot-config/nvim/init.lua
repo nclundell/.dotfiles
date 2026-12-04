@@ -7,7 +7,7 @@ require('core.keymaps')
 require('core.options')
 require('core.autocmds')
 require('core.pack')
-require('core.indent-guides')
+-- require('core.indent-guides')
 
 -- Language Servers
 require('language_servers')
